@@ -3,6 +3,10 @@ name: ARCTIS 15-minute readiness watch
 on:
   schedule:
     - cron: "*/15 * * * *"
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/arctis-readiness-watch.yml'
   workflow_dispatch:
 
 permissions:
@@ -33,11 +37,11 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: TypeScript check
         id: types
@@ -63,6 +67,11 @@ jobs:
         id: build
         continue-on-error: true
         run: npm run build
+        env:
+          NEXT_PUBLIC_FIREBASE_API_KEY: arctis-ci-build-only
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: arctis-ci
+          OPENROUTER_API_KEY: arctis-ci-build-only
+          NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID: arctis-ci-build-only
 
       - name: Publish readiness summary
         if: always()

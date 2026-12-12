@@ -16,15 +16,19 @@ concurrency:
 
 jobs:
   readiness:
-    name: Verify active payment-hardening branch
+    name: Verify current main branch
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - name: Checkout active repair branch
+      - name: Checkout current main branch
         uses: actions/checkout@v4
         with:
-          ref: fix/network-aware-payment-verification
+          ref: main
           fetch-depth: 1
+
+      - name: Record checked commit
+        id: revision
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -70,7 +74,7 @@ jobs:
           ARCHITECTURE: ${{ steps.architecture.outcome }}
           TRANSACTIONS: ${{ steps.transactions.outcome }}
           BUILD: ${{ steps.build.outcome }}
-          COMMIT_SHA: ${{ github.sha }}
+          COMMIT_SHA: ${{ steps.revision.outputs.sha }}
         run: |
           {
             echo "## ARCTIS readiness watch"
@@ -84,6 +88,7 @@ jobs:
             echo
             echo "This workflow checks code readiness only. It does not submit transactions, deploy contracts, or enable Mainnet payments."
           } > readiness-report.md
+          cat readiness-report.md >> "$GITHUB_STEP_SUMMARY"
           cat readiness-report.md
           if [ "$TYPES" = success ] && [ "$NETWORK" = success ] && [ "$ARCHITECTURE" = success ] && [ "$TRANSACTIONS" = success ] && [ "$BUILD" = success ]; then
             echo "All configured checks passed."
